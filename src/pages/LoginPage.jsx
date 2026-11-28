@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { errMsg } from '../context/ToastContext';
 import { getApiBase } from '../api/client';
+import authBg from '../luke-chesser-JKUTrJ4vK00-unsplash.jpg';
 import ForgotPasswordModal from '../components/ForgotPasswordModal';
 
 export default function LoginPage() {
@@ -36,7 +37,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="auth-wrap pad-x">
+    <div className="auth-bg-wrap pad-x" style={{ backgroundImage: `url(${authBg})` }}>
       <div className="auth-card">
         <div className="auth-mark"><span className="dot" /><span>Ops Console</span></div>
         <h2 style={{ marginBottom: 4 }}>Sign in</h2>
