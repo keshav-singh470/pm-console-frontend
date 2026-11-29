@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { listUsers, createUser, updateUser, activateUser, deactivateUser, restoreUser } from '../api/endpoints';
 import { errMsg, useToast } from '../context/ToastContext';
 import { RolePill } from '../components/Pills';
@@ -17,6 +17,8 @@ export default function UsersPage() {
   const [showNew, setShowNew] = useState(false);
   const [editing, setEditing] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null); // { kind, row }
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
 
   const canWrite = canManageUsers(user.role);
 
@@ -28,6 +30,23 @@ export default function UsersPage() {
   };
 
   useEffect(load, [showInactive]);
+
+  // Roles actually present in the loaded list, for the filter dropdown.
+  const roleOptions = useMemo(() => {
+    if (!rows) return [];
+    return Array.from(new Set(rows.map((u) => u.profiles?.name || u.profiles).filter(Boolean))).sort();
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    if (!rows) return rows;
+    const q = search.trim().toLowerCase();
+    return rows.filter((u) => {
+      const matchesSearch = !q || `${u.first_name} ${u.last_name} ${u.email}`.toLowerCase().includes(q);
+      const role = u.profiles?.name || u.profiles;
+      const matchesRole = !roleFilter || role === roleFilter;
+      return matchesSearch && matchesRole;
+    });
+  }, [rows, search, roleFilter]);
 
   const doCreate = async (formData) => {
     await createUser(formData);
@@ -67,6 +86,13 @@ export default function UsersPage() {
           {canWrite && <button className="btn btn-primary" onClick={() => setShowNew(true)}>+ New user</button>}
         </div>
       </div>
+      <div className="filter-bar">
+        <input placeholder="Search by name or email…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+          <option value="">All roles</option>
+          {roleOptions.map((r) => <option key={r}>{r}</option>)}
+        </select>
+      </div>
       {error && <div className="err-box">{error}</div>}
       <div className="card">
         <div className="table-wrap">
@@ -74,7 +100,10 @@ export default function UsersPage() {
             <thead><tr><th></th><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th>{canWrite && <th>Actions</th>}</tr></thead>
             <tbody>
               {rows === null && <tr><td colSpan={7}><div className="skeleton" style={{ width: '100%', height: 60 }} /></td></tr>}
-              {rows && rows.map((u) => (
+              {rows && filteredRows.length === 0 && (
+                <tr><td colSpan={7}><div className="empty">No users match your search.</div></td></tr>
+              )}
+              {rows && filteredRows.map((u) => (
                 <tr key={u.id} style={{ cursor: 'default' }}>
                   <td><Avatar src={u.image} name={u.first_name} size={28} /></td>
                   <td className="id-cell">#{u.id}</td>

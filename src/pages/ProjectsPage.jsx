@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listProjects, createProject, listLookups, listUsers } from '../api/endpoints';
 import { errMsg, useToast } from '../context/ToastContext';
@@ -14,6 +14,8 @@ export default function ProjectsPage() {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
   const [showNew, setShowNew] = useState(false);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
 
   const load = () => {
     setError('');
@@ -26,11 +28,35 @@ export default function ProjectsPage() {
 
   const canCreate = canManageProjects(user.role);
 
+  const statusOptions = useMemo(() => {
+    if (!rows) return [];
+    const names = rows.map((p) => p.status?.name || p.status).filter(Boolean);
+    return Array.from(new Set(names)).sort();
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    if (!rows) return rows;
+    const q = search.trim().toLowerCase();
+    return rows.filter((p) => {
+      const matchesSearch = !q || (p.title || '').toLowerCase().includes(q);
+      const status = p.status?.name || p.status;
+      const matchesStatus = !statusFilter || status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [rows, search, statusFilter]);
+
   return (
     <>
       <div className="view-head">
         <h1>Projects</h1>
         {canCreate && <button className="btn btn-primary" onClick={() => setShowNew(true)}>+ New project</button>}
+      </div>
+      <div className="filter-bar">
+        <input placeholder="Search by project title…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="">All statuses</option>
+          {statusOptions.map((s) => <option key={s}>{s}</option>)}
+        </select>
       </div>
       {error && <div className="err-box">{error}</div>}
       <div className="card">
@@ -43,10 +69,10 @@ export default function ProjectsPage() {
               {rows === null && (
                 <tr><td colSpan={7}><div className="skeleton" style={{ width: '100%', height: 60 }} /></td></tr>
               )}
-              {rows && rows.length === 0 && (
-                <tr><td colSpan={7}><div className="empty">No projects visible to you yet.</div></td></tr>
+              {rows && filteredRows.length === 0 && (
+                <tr><td colSpan={7}><div className="empty">No projects match your search.</div></td></tr>
               )}
-              {rows && rows.map((p) => (
+              {rows && filteredRows.map((p) => (
                 <tr key={p.id} onClick={() => navigate(`/projects/${p.id}`)}>
                   <td className="id-cell">#{p.id}</td>
                   <td><strong>{p.title}</strong></td>
