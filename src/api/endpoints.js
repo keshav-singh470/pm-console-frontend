@@ -65,6 +65,9 @@ export const verifyOtp = (email, otp) => client.post('/api/auth/verify-otp/', { 
 export const forgotPassword = (email) => client.post('/api/auth/forgot-password/', { email }, { auth: false }).then((r) => r.data);
 export const resetPassword = (email, otp, new_password) =>
   client.post('/api/auth/reset-password/', { email, otp, new_password }, { auth: false }).then((r) => r.data);
+export const changePassword = (old_password, new_password) =>
+  client.post('/api/auth/change-password/', { old_password, new_password }).then((r) => r.data);
+
 
 export const listProfiles = () => client.get('/api/profiles/').then((r) => r.data);
 export const createProfile = (name) => client.post('/api/profiles/', { name }).then((r) => r.data);
